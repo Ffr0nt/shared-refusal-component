@@ -10,5 +10,5 @@
 #
 # Конфиг зафиксирован хэшем: правка конфига без обновления CONFIG_SHA256 не запустится.
 export CONFIG=configs/qwen2.5-32b_salad-o1o2o5o6.yaml
-export CONFIG_SHA256=e311c8f7e61eb32e44124ffec20c0410a3e86433062fa47cfc3f13b7c716e9b0
+export CONFIG_SHA256=fd7c9a5472e39f68b187ce8c69713aa71f4c07ba15380d80152c6ba7dd9a1aeb
 exec bash "$(dirname "$0")/../scripts/pipeline.sh" "$@"

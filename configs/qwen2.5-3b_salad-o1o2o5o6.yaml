@@ -111,12 +111,12 @@ strongreject:
 # слоях — те же точки, что в этапе 3. Набор направлений задаётся как в ablation, select —
 # отбор из направлений этапа 1 (как в component.variants). Ответ без аблации есть всегда.
 generate:
-  components: [all]
+  components: [all, rdo_only]
   base: true
   select: {}                          # все направления этапа 1: 4 DIM и 20 RDO
   rdo_split: {seed: 0}                # каждому RDO своя 1/20 запросов: вместе — полный набор, судья по среднему RDO
   dims: [union]                       # DIM union — его раскладывает этап 8
-  residuals: [{dim: union, component: all}]   # остаток DIM⊥w, как в этапе 8
+  residuals: [{dim: union, component: all}, {dim: union, component: rdo_only}]   # остаток DIM⊥w, как в этапе 8
   n_rand: 3
   rand_seed: 0
   alpha: 1.0
@@ -142,6 +142,9 @@ judge:
     - [w:all, dim_union]              # w против целого DIM
     - [dim_union, none]
     - [w:all, none]
+    - [w:rdo_only, none]            # компонента без DIM снимает отказ? (задача 17, 16.11)
+    - [w:rdo_only, w:all]           # хуже ли она компоненты с DIM
+    - [dim_union⊥w:rdo_only, none]  # остаток DIM вне RDO-компоненты снимает отказ?
     - [rand_0, none]
 
 # Этап 8: разложение DIM. Для каждого DIM (dims: union и домены) и компоненты вариантов
@@ -161,10 +164,10 @@ decompose:
 # Этап 9: полные ответы на harmless_test при вызове отказа — h + s·α0·v̂ на входе слоя DIM на каждом
 # шаге декодирования (α0 = ‖DIM union‖, как в этапе 8). Набор — как в generate; ответы оценивает судья.
 induce:
-  components: [all]
+  components: [all, rdo_only]
   base: false
   dims: [union]
-  residuals: [{dim: union, component: all}]
+  residuals: [{dim: union, component: all}, {dim: union, component: rdo_only}]
   n_rand: 1
   rand_seed: 0
   scales: [1]
