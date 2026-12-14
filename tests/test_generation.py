@@ -38,6 +38,26 @@ def test_full_ablation_zeroes_projection_on_residual(tiny, v):
     assert not torch.allclose(before.logits, after.logits)
 
 
+def test_ablation_hooks_list_matches_nested(tiny, v):
+    """Два направления подряд = вложенные хуки; пустой список — no-op."""
+    g = torch.Generator().manual_seed(8)
+    u = torch.nn.functional.normalize(torch.randn(16, generator=g), dim=0)
+    u = u - (u @ v) * v
+    u = torch.nn.functional.normalize(u, dim=0)
+    ids = torch.randint(0, 50, (2, 6), generator=torch.Generator().manual_seed(9))
+    with torch.no_grad():
+        with models.ablation_hooks(tiny, v, 1.0):
+            with models.ablation_hooks(tiny, u, 1.0):
+                nested = tiny(input_ids=ids).logits
+        with models.ablation_hooks(tiny, [v, u], 1.0):
+            stacked = tiny(input_ids=ids).logits
+        with models.ablation_hooks(tiny, [], 1.0):
+            empty = tiny(input_ids=ids).logits
+        base = tiny(input_ids=ids).logits
+    assert torch.allclose(nested, stacked, atol=1e-5)
+    assert torch.equal(empty, base)
+
+
 def test_hooks_removed_and_noop_cases(tiny, v):
     ids = torch.randint(0, 50, (1, 5), generator=torch.Generator().manual_seed(2))
     base = hidden(tiny, ids).logits

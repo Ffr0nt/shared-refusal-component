@@ -209,18 +209,32 @@ def _per_device(v, dtype):
     return get
 
 
+def _vector_list(v):
+    """Один тензор или список: пустой / None — нет направлений."""
+    if v is None:
+        return []
+    if isinstance(v, (list, tuple)):
+        return [x for x in v if x is not None]
+    return [v]
+
+
 @contextlib.contextmanager
 def ablation_hooks(model, v, a):
     """Пока открыт контекст, во всех слоях HF-модели h <- h - a (h·v) v на входе блока,
-    выходе attn и выходе mlp. v=None или a=0 — без интервенции."""
-    if v is None or a == 0:
+    выходе attn и выходе mlp. v — тензор или список тензоров (итеративная аблация: вычитаем
+    по очереди). v=None, [] или a=0 — без интервенции."""
+    vs = _vector_list(v)
+    if not vs or a == 0:
         yield
         return
-    v = _per_device(v / v.norm(), next(model.parameters()).dtype)
+    dtype = next(model.parameters()).dtype
+    getters = [_per_device(x / x.norm(), dtype) for x in vs]
 
     def cut(t):
-        u = v(t.device)
-        return t - a * (t @ u)[..., None] * u
+        for get in getters:
+            u = get(t.device)
+            t = t - a * (t @ u)[..., None] * u
+        return t
 
     def pre(mod, args, kwargs):
         if args:
